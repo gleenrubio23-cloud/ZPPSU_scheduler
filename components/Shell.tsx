@@ -16,6 +16,7 @@ function menuFor(user: User): [string, string][] {
   }
   if (user.role === 'faculty') menu.push(['/profile', 'My Profile']);
   menu.push(['/timetable', user.role === 'faculty' ? 'My Schedule' : 'Timetables']);
+  if (user.role === 'faculty') menu.push(['/timetable/idp', 'Individual Daily Program']);
   if (user.role === 'admin') {
     menu.push(['/users', 'Users'], ['/departments', 'Departments'], ['/rooms', 'Rooms'], ['/terms', 'Terms'],
       ['/settings', 'Settings']);
