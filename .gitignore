@@ -1,1 +1,10 @@
 node_modules
+
+# Next.js build output (recreated on every run)
+.next
+out
+tsconfig.tsbuildinfo
+
+# Local secrets (database password)
+.env*.local
+.env

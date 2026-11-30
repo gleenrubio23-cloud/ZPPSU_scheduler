@@ -245,3 +245,21 @@ button:disabled { opacity: .6; cursor: wait; }
   .cl-sheet { page: classlist; }
   .idp-sheet { page: idp; }
 }
+
+/* ---------- Donut chart card (dashboard) ---------- */
+.donut-card { max-width: 520px; }
+.donut-card h2 { margin-bottom: 2px; }
+.donut-card > .muted { margin: 0 0 14px; }
+.donut-body { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.donut { width: 180px; height: 180px; flex: none; }
+.donut-seg { transition: opacity .15s; cursor: default; }
+.donut:hover .donut-seg { opacity: .55; }
+.donut .donut-seg:hover { opacity: 1; }
+.donut-total { font-size: 28px; font-weight: 700; fill: var(--ink); }
+.donut-unit { font-size: 12px; fill: var(--muted); }
+.donut-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 180px; }
+.donut-legend li { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: .9rem; }
+.donut-legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.donut-legend .name { flex: 1; color: var(--ink); }
+.donut-legend .val { color: var(--muted); font-size: .82rem; }
+.donut-legend b { min-width: 40px; text-align: right; }

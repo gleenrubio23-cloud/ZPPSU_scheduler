@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
+import DonutCard from '@/components/DonutCard';
 import { Bar } from '@/components/ui';
 import { deptScope, requireUser } from '@/lib/auth';
 import { activeTerm, scanConflicts } from '@/lib/conflict';
 import { db, raw, sql } from '@/lib/db';
 import { num, termLabel } from '@/lib/format';
 import { facultyLoad } from '@/lib/matching';
+import { classListCounts } from '@/lib/students';
+
+const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
@@ -25,6 +29,13 @@ export default async function DashboardPage() {
              (SELECT COUNT(*) FROM schedules s WHERE s.offering_id = o.id) AS meetings
       FROM offerings o JOIN subjects sub ON sub.id = o.subject_id JOIN sections sec ON sec.id = o.section_id
       WHERE o.faculty_id = ${user.id} AND o.term_id = ${termId} ORDER BY sub.code`);
+    // Students per subject: the class list when one was entered, otherwise the enrolled count.
+    const enrolled = await db.rows<{ id: number; code: string; enrolled: number }>(sql`
+      SELECT o.id, sub.code, o.enrolled FROM offerings o JOIN subjects sub ON sub.id = o.subject_id
+      WHERE o.faculty_id = ${user.id} AND o.term_id = ${termId}`);
+    const listed = await classListCounts(enrolled.map((e) => e.id));
+    const bySubject = new Map<string, number>();
+    for (const e of enrolled) bySubject.set(e.code, (bySubject.get(e.code) ?? 0) + (listed.get(e.id) ?? e.enrolled));
 
     return (
       <Shell user={user} active="/dashboard">
@@ -34,6 +45,8 @@ export default async function DashboardPage() {
           <div className="stat"><b>{num(load)} / {num(max)}</b><span>Units assigned / maximum</span></div>
           <div className="stat"><b>{pending}</b><span>Credentials awaiting verification</span></div>
         </div>
+        <DonutCard title="My Students" subtitle={`Students in each subject you teach, ${termLabel(term)}`} unit="Students"
+          slices={[...bySubject].map(([label, value]) => ({ label, value }))} empty="No subjects assigned to you yet." />
         <div className="card">
           <h2>My classes, {termLabel(term)}</h2>
           {classes.length === 0 ? <p className="muted">No classes assigned to you yet.</p> : (
@@ -66,7 +79,7 @@ export default async function DashboardPage() {
   const dept = deptScope(user);
   const subjDept = dept ? sql`AND sub.department_id = ${dept}` : raw('');
   const userDept = dept ? sql`AND u.department_id = ${dept}` : raw('');
-  const [total, unassigned, unscheduled, facultyCount, pending, conflicts, loads] = await Promise.all([
+  const [total, unassigned, unscheduled, facultyCount, pending, conflicts, loads, students] = await Promise.all([
     db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id WHERE o.term_id = ${termId} ${subjDept}`),
     db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id WHERE o.term_id = ${termId} AND o.faculty_id IS NULL ${subjDept}`),
     db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id
@@ -81,7 +94,23 @@ export default async function DashboardPage() {
                        WHERE o.faculty_id = u.id AND o.term_id = ${termId}), 0) AS units
       FROM users u LEFT JOIN faculty_profiles p ON p.user_id = u.id
       WHERE u.role = 'faculty' AND u.is_active ${userDept} ORDER BY u.full_name`),
+    // Admin: students per course (program). Chair: students in their department per year level.
+    dept
+      ? db.rows<{ label: number; value: number }>(sql`
+          SELECT year_level AS label, SUM(size) AS value FROM sections WHERE department_id = ${dept} GROUP BY year_level`)
+      : db.rows<{ label: string; value: number }>(sql`
+          SELECT program AS label, SUM(size) AS value FROM sections GROUP BY program`),
   ]);
+  const chart = dept
+    ? {
+      title: 'Students by Year Level', subtitle: 'Students in your department, by year level', keepOrder: true,
+      slices: YEARS.map((label, i) => ({ label, value: Number(students.find((r) => Number(r.label) === i + 1)?.value ?? 0) }))
+        .concat(students.filter((r) => Number(r.label) > 4).map((r) => ({ label: `Year ${r.label}`, value: Number(r.value) }))),
+    }
+    : {
+      title: 'Students by Course', subtitle: 'Students enrolled in each course', keepOrder: false,
+      slices: students.map((r) => ({ label: String(r.label), value: Number(r.value) })),
+    };
 
   return (
     <Shell user={user} active="/dashboard">
@@ -95,6 +124,8 @@ export default async function DashboardPage() {
         <div className="stat"><b>{pending}</b><span>Credentials to verify</span></div>
       </div>
       {!term && <div className="alert warning">No active term is set. An administrator must set one under Terms.</div>}
+      <DonutCard title={chart.title} subtitle={chart.subtitle} unit="Students" slices={chart.slices}
+        keepOrder={chart.keepOrder} empty="No sections have been added yet." />
       <div className="card">
         <div className="head">
           <h2>Faculty teaching load, {termLabel(term)}</h2>
