@@ -46,3 +46,25 @@ export function parseNames(text: string): string[] {
 export function semesterWords(semester: string): string {
   return semester.replace(/^1st/, 'First').replace(/^2nd/, 'Second');
 }
+
+export type SectionHeadcount = { program: string; year_level: number; students: number; from_list: boolean };
+
+/**
+ * Students per section for a term, for the dashboard chart. A section's count is the number of different
+ * names in the class lists of its offerings that term (a student in six subjects counts once).
+ * A section with no class list yet falls back to its "Number of students".
+ */
+export async function sectionHeadcounts(termId: number, departmentId: number | null): Promise<SectionHeadcount[]> {
+  await ensureStudentsTable();
+  return db.rows<SectionHeadcount>(sql`
+    SELECT sec.program, sec.year_level,
+           COALESCE(NULLIF(l.n, 0), sec.size) AS students, COALESCE(l.n, 0) > 0 AS from_list
+    FROM sections sec
+    LEFT JOIN (
+      SELECT o.section_id, COUNT(DISTINCT lower(regexp_replace(trim(st.name), '\s+', ' ', 'g'))) AS n
+      FROM offering_students st JOIN offerings o ON o.id = st.offering_id
+      WHERE o.term_id = ${termId}
+      GROUP BY o.section_id
+    ) l ON l.section_id = sec.id
+    WHERE ${departmentId === null ? sql`TRUE` : sql`sec.department_id = ${departmentId}`}`);
+}

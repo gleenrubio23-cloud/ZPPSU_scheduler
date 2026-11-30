@@ -7,7 +7,7 @@ import { activeTerm, scanConflicts } from '@/lib/conflict';
 import { db, raw, sql } from '@/lib/db';
 import { num, termLabel } from '@/lib/format';
 import { facultyLoad } from '@/lib/matching';
-import { classListCounts } from '@/lib/students';
+import { classListCounts, sectionHeadcounts } from '@/lib/students';
 
 const YEARS = ['1st Year', '2nd Year', '3rd Year', '4th Year'];
 
@@ -79,7 +79,7 @@ export default async function DashboardPage() {
   const dept = deptScope(user);
   const subjDept = dept ? sql`AND sub.department_id = ${dept}` : raw('');
   const userDept = dept ? sql`AND u.department_id = ${dept}` : raw('');
-  const [total, unassigned, unscheduled, facultyCount, pending, conflicts, loads, students] = await Promise.all([
+  const [total, unassigned, unscheduled, facultyCount, pending, conflicts, loads, sections] = await Promise.all([
     db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id WHERE o.term_id = ${termId} ${subjDept}`),
     db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id WHERE o.term_id = ${termId} AND o.faculty_id IS NULL ${subjDept}`),
     db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id
@@ -94,22 +94,29 @@ export default async function DashboardPage() {
                        WHERE o.faculty_id = u.id AND o.term_id = ${termId}), 0) AS units
       FROM users u LEFT JOIN faculty_profiles p ON p.user_id = u.id
       WHERE u.role = 'faculty' AND u.is_active ${userDept} ORDER BY u.full_name`),
-    // Admin: students per course (program). Chair: students in their department per year level.
-    dept
-      ? db.rows<{ label: number; value: number }>(sql`
-          SELECT year_level AS label, SUM(size) AS value FROM sections WHERE department_id = ${dept} GROUP BY year_level`)
-      : db.rows<{ label: string; value: number }>(sql`
-          SELECT program AS label, SUM(size) AS value FROM sections GROUP BY program`),
+    // Students per section this term, from the class lists (section size where no list is entered yet).
+    sectionHeadcounts(termId, dept),
   ]);
+  // Admin: students per course (program). Chair: students in their department per year level.
+  const sum = (key: (s: (typeof sections)[number]) => string) => {
+    const m = new Map<string, number>();
+    for (const s of sections) m.set(key(s), (m.get(key(s)) ?? 0) + Number(s.students));
+    return m;
+  };
+  const listedSections = sections.filter((s) => s.from_list).length;
+  const source = sections.length === 0 ? ''
+    : listedSections === sections.length ? ' (from class lists)'
+    : ` (class lists for ${listedSections} of ${sections.length} sections; section size for the rest)`;
+  const byYear = sum((s) => String(s.year_level));
   const chart = dept
     ? {
-      title: 'Students by Year Level', subtitle: 'Students in your department, by year level', keepOrder: true,
-      slices: YEARS.map((label, i) => ({ label, value: Number(students.find((r) => Number(r.label) === i + 1)?.value ?? 0) }))
-        .concat(students.filter((r) => Number(r.label) > 4).map((r) => ({ label: `Year ${r.label}`, value: Number(r.value) }))),
+      title: 'Students by Year Level', subtitle: `Students in your department, ${termLabel(term)}${source}`, keepOrder: true,
+      slices: YEARS.map((label, i) => ({ label, value: byYear.get(String(i + 1)) ?? 0 }))
+        .concat([...byYear].filter(([y]) => Number(y) > 4).map(([y, value]) => ({ label: `Year ${y}`, value }))),
     }
     : {
-      title: 'Students by Course', subtitle: 'Students enrolled in each course', keepOrder: false,
-      slices: students.map((r) => ({ label: String(r.label), value: Number(r.value) })),
+      title: 'Students by Course', subtitle: `Students enrolled in each course, ${termLabel(term)}${source}`, keepOrder: false,
+      slices: [...sum((s) => s.program)].map(([label, value]) => ({ label, value })),
     };
 
   return (
