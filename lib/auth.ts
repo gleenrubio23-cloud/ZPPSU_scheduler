@@ -88,8 +88,8 @@ export function canManageDept(user: User, departmentId: number | null | undefine
 }
 
 // ---------- Flash messages (shown once on the next page) ----------
-// Kept in a short-lived cookie. The page that shows them clears the cookie (components/FlashClear.tsx).
-export type Flash = { message: string; type: 'success' | 'error' | 'warning' };
+// Kept in a short-lived cookie. They pop up as notifications, which then clear the cookie (components/Toaster.tsx).
+export type Flash = { message: string; type: 'success' | 'error' | 'warning' | 'info' };
 export const FLASH_COOKIE = 'classsched_flash';
 
 function readFlash(value: string | undefined): Flash[] {

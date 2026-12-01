@@ -1,4 +1,4 @@
-/** The page frame: top bar, side menu (by role), and flash messages. */
+/** The page frame: top bar, side menu (by role), and Growl-style notifications. */
 import type { ReactNode } from 'react';
 import {
   BookOpen, Building2, CalendarDays, CalendarRange, CircleUser, ClipboardList, Contact, DoorOpen, FileText,
@@ -9,7 +9,7 @@ import { activeTerm } from '@/lib/conflict';
 import { APP_NAME, ROLES, SCHOOL_NAME } from '@/lib/constants';
 import { termLabel } from '@/lib/format';
 import { logout } from '@/actions/auth';
-import FlashClear from './FlashClear';
+import Toaster from './Toaster';
 
 /** Icon shown beside each menu item. */
 const ICONS: Record<string, LucideIcon> = {
@@ -67,12 +67,9 @@ export default async function Shell({
         })}
       </nav>
       <main className="content">
-        {flashes.map((f, i) => (
-          <div key={i} className={`alert ${f.type}`}>{f.message}</div>
-        ))}
-        {flashes.length > 0 && <FlashClear />}
         {children}
       </main>
+      <Toaster initial={flashes} />
     </>
   );
 }
