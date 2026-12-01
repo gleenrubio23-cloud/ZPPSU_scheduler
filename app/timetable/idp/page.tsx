@@ -100,58 +100,8 @@ export default async function IdpPage({ searchParams }: { searchParams: Promise<
       )}
       <p className="muted no-print">
         Official time comes from the faculty member&apos;s availability in their profile. The number of students is the
-        class list when one was entered, otherwise the enrolled count. Quasi-teaching activities and the office name are filled in below. Print on long bond paper, landscape.
+        class list when one was entered, otherwise the enrolled count. Quasi-teaching activities and the office name are filled in below the form. Print on long bond paper, landscape.
       </p>
-
-      {canEdit && (
-        <div className="card no-print" id="idp-edit">
-          <h2>Quasi-teaching activities</h2>
-          <p className="muted">
-            Consultation, research, extension, committee work and other activities outside classes. They fill the
-            Quasi Teaching columns of the printed IDP and count toward the total daily hours. Up to {MAX_QUASI} per term.
-          </p>
-          {quasi.length === 0 ? <p className="muted">No activities yet.</p> : (
-            <div className="table-wrap">
-              <table>
-                <thead><tr><th>Day</th><th>Activity</th><th>Time</th><th>Hours</th><th /></tr></thead>
-                <tbody>
-                  {quasi.map((q) => (
-                    <tr key={q.id}>
-                      <td>{DAYS[q.day]}</td><td>{q.activity}</td>
-                      <td>{formTime(q.start_time)} – {formTime(q.end_time)}</td><td>{num(hrs(q))}</td>
-                      <td><ActionButton action={updateIdp} fields={{ faculty_id: id, action: 'del_quasi', row_id: q.id }}
-                        label="Remove" className="small danger" confirm={`Remove "${q.activity}"?`} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot><tr><th colSpan={3}>Total</th><th>{num(quasiHours)}</th><th /></tr></tfoot>
-              </table>
-            </div>
-          )}
-          <form action={updateIdp}>
-            <input type="hidden" name="faculty_id" value={id} />
-            <input type="hidden" name="action" value="add_quasi" />
-            <div className="form-row">
-              <div><label>Day</label><select name="day" required defaultValue=""><Opts items={DAYS} placeholder="Choose a day" /></select></div>
-              <div><label>Activity</label><input name="activity" required maxLength={120} placeholder="e.g. Consultation" /></div>
-              <div><label>Start</label><input type="time" name="start_time" required /></div>
-              <div><label>End</label><input type="time" name="end_time" required /></div>
-            </div>
-            <button type="submit">Add activity</button>
-          </form>
-
-          <h2 style={{ marginTop: 20 }}>Name of office</h2>
-          <form action={updateIdp}>
-            <input type="hidden" name="faculty_id" value={id} />
-            <input type="hidden" name="action" value="office" />
-            <div className="form-row">
-              <div><label>Office where quasi-teaching is done</label>
-                <input name="office_name" maxLength={120} defaultValue={office} placeholder="e.g. CICT Faculty Room" /></div>
-            </div>
-            <button type="submit">Save office</button>
-          </form>
-        </div>
-      )}
 
       <div className="paper-wrap">
         <div className="form-sheet idp-sheet">
@@ -266,6 +216,56 @@ export default async function IdpPage({ searchParams }: { searchParams: Promise<
           </div>
         </div>
       </div>
+
+      {canEdit && (
+        <div className="card no-print" id="idp-edit" style={{ marginTop: 16 }}>
+          <h2>Quasi-teaching activities</h2>
+          <p className="muted">
+            Consultation, research, extension, committee work and other activities outside classes. They fill the
+            Quasi Teaching columns of the printed IDP and count toward the total daily hours. Up to {MAX_QUASI} per term.
+          </p>
+          {quasi.length === 0 ? <p className="muted">No activities yet.</p> : (
+            <div className="table-wrap">
+              <table>
+                <thead><tr><th>Day</th><th>Activity</th><th>Time</th><th>Hours</th><th /></tr></thead>
+                <tbody>
+                  {quasi.map((q) => (
+                    <tr key={q.id}>
+                      <td>{DAYS[q.day]}</td><td>{q.activity}</td>
+                      <td>{formTime(q.start_time)} – {formTime(q.end_time)}</td><td>{num(hrs(q))}</td>
+                      <td><ActionButton action={updateIdp} fields={{ faculty_id: id, action: 'del_quasi', row_id: q.id }}
+                        label="Remove" className="small danger" confirm={`Remove "${q.activity}"?`} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot><tr><th colSpan={3}>Total</th><th>{num(quasiHours)}</th><th /></tr></tfoot>
+              </table>
+            </div>
+          )}
+          <form action={updateIdp}>
+            <input type="hidden" name="faculty_id" value={id} />
+            <input type="hidden" name="action" value="add_quasi" />
+            <div className="form-row">
+              <div><label>Day</label><select name="day" required defaultValue=""><Opts items={DAYS} placeholder="Choose a day" /></select></div>
+              <div><label>Activity</label><input name="activity" required maxLength={120} placeholder="e.g. Consultation" /></div>
+              <div><label>Start</label><input type="time" name="start_time" required /></div>
+              <div><label>End</label><input type="time" name="end_time" required /></div>
+            </div>
+            <button type="submit">Add activity</button>
+          </form>
+
+          <h2 style={{ marginTop: 20 }}>Name of office</h2>
+          <form action={updateIdp}>
+            <input type="hidden" name="faculty_id" value={id} />
+            <input type="hidden" name="action" value="office" />
+            <div className="form-row">
+              <div><label>Office where quasi-teaching is done</label>
+                <input name="office_name" maxLength={120} defaultValue={office} placeholder="e.g. CICT Faculty Room" /></div>
+            </div>
+            <button type="submit">Save office</button>
+          </form>
+        </div>
+      )}
     </Shell>
   );
 }
