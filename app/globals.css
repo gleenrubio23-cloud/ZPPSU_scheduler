@@ -25,13 +25,16 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 .login-foot { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--line); text-align: center; font-size: .75rem; color: var(--muted); line-height: 1.5; }
 .topbar .who { font-size: .85rem; white-space: nowrap; }
 .topbar a { color: var(--gold); margin-left: 10px; }
-.burger { display: none; font-size: 1.4rem; cursor: pointer; }
+.burger { display: none; cursor: pointer; line-height: 0; }
 
 .sidebar { position: fixed; top: 55px; bottom: 0; left: 0; width: 220px; background: #fff;
   border-right: 1px solid var(--line); overflow-y: auto; padding: 10px 0; z-index: 15; }
-.sidebar a { display: block; padding: 9px 18px; color: var(--ink); text-decoration: none; border-left: 3px solid transparent; }
+.sidebar a { display: flex; align-items: center; gap: 10px; padding: 9px 18px; color: var(--ink); text-decoration: none; border-left: 3px solid transparent; }
 .sidebar a:hover { background: var(--bg); }
 .sidebar a.active { border-left-color: var(--brand); background: #f8ecec; font-weight: 600; }
+.sidebar a svg { flex: none; color: var(--muted); }
+.sidebar a.active svg, .sidebar a:hover svg { color: var(--brand); }
+svg.icon { vertical-align: -3px; }
 .sidebar .term { padding: 8px 18px 12px; font-size: .8rem; color: var(--muted); border-bottom: 1px solid var(--line); margin-bottom: 6px; }
 .sidebar .term strong { color: var(--ink); }
 
@@ -40,7 +43,9 @@ h3 { font-size: 1rem; margin: 1rem 0 .5rem; }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin-bottom: 18px; }
 .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-.stat { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.stat { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+.stat .stat-icon { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; padding: 7px; border-radius: 8px;
+  background: #f8ecec; color: var(--brand); }
 .stat b { display: block; font-size: 1.7rem; color: var(--brand); }
 .stat span { color: var(--muted); font-size: .85rem; }
 .two { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); align-items: start; }

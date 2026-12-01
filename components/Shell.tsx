@@ -1,11 +1,23 @@
 /** The page frame: top bar, side menu (by role), and flash messages. */
 import type { ReactNode } from 'react';
+import {
+  BookOpen, Building2, CalendarDays, CalendarRange, CircleUser, ClipboardList, Contact, DoorOpen, FileText,
+  GraduationCap, KeyRound, LayoutDashboard, Layers, LogOut, Menu, Settings, TriangleAlert, UserCog, type LucideIcon,
+} from 'lucide-react';
 import { takeFlash, type User } from '@/lib/auth';
 import { activeTerm } from '@/lib/conflict';
 import { APP_NAME, ROLES, SCHOOL_NAME } from '@/lib/constants';
 import { termLabel } from '@/lib/format';
 import { logout } from '@/actions/auth';
 import FlashClear from './FlashClear';
+
+/** Icon shown beside each menu item. */
+const ICONS: Record<string, LucideIcon> = {
+  '/dashboard': LayoutDashboard, '/faculty': Contact, '/subjects': BookOpen, '/sections': Layers,
+  '/offerings': ClipboardList, '/conflicts': TriangleAlert, '/profile': CircleUser, '/timetable': CalendarDays,
+  '/timetable/idp': FileText, '/users': UserCog, '/departments': Building2, '/rooms': DoorOpen,
+  '/terms': CalendarRange, '/settings': Settings, '/lookups': GraduationCap, '/account': KeyRound,
+};
 
 function menuFor(user: User): [string, string][] {
   const isStaff = user.role === 'admin' || user.role === 'chair';
@@ -33,21 +45,26 @@ export default async function Shell({
   return (
     <>
       <header className="topbar">
-        <label htmlFor="nav-toggle" className="burger" aria-label="Menu">&#9776;</label>
+        <label htmlFor="nav-toggle" className="burger" aria-label="Menu"><Menu size={24} /></label>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="logo" src="/logo.jpg" alt="" />
         <span className="brand">{APP_NAME}<small>{SCHOOL_NAME}</small></span>
         <span className="who">
           {user.full_name} <small>({ROLES[user.role]})</small>
-          <form action={logout} className="inline"><button className="linkish">Log out</button></form>
+          <form action={logout} className="inline"><button className="linkish"><LogOut size={14} className="icon" /> Log out</button></form>
         </span>
       </header>
       <input type="checkbox" id="nav-toggle" hidden />
       <nav className="sidebar">
         <div className="term">Active term<br /><strong>{termLabel(term)}</strong></div>
-        {menuFor(user).map(([href, label]) => (
-          <a key={href} href={href} className={active === href ? 'active' : ''}>{label}</a>
-        ))}
+        {menuFor(user).map(([href, label]) => {
+          const Icon = ICONS[href];
+          return (
+            <a key={href} href={href} className={active === href ? 'active' : ''}>
+              {Icon && <Icon size={18} aria-hidden />}{label}
+            </a>
+          );
+        })}
       </nav>
       <main className="content">
         {flashes.map((f, i) => (

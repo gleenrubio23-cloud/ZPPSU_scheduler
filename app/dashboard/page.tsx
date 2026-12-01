@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
+import {
+  BookOpen, CalendarX, ClipboardList, Gauge, ShieldCheck, TriangleAlert, Users, UserX,
+} from 'lucide-react';
 import DonutCard from '@/components/DonutCard';
 import { Bar } from '@/components/ui';
 import { deptScope, requireUser } from '@/lib/auth';
@@ -41,9 +44,9 @@ export default async function DashboardPage() {
       <Shell user={user} active="/dashboard">
         <h1>Welcome, {user.full_name}</h1>
         <div className="grid" style={{ marginBottom: 18 }}>
-          <div className="stat"><b>{classes.length}</b><span>Classes this term</span></div>
-          <div className="stat"><b>{num(load)} / {num(max)}</b><span>Units assigned / maximum</span></div>
-          <div className="stat"><b>{pending}</b><span>Credentials awaiting verification</span></div>
+          <div className="stat"><BookOpen className="stat-icon" aria-hidden /><b>{classes.length}</b><span>Classes this term</span></div>
+          <div className="stat"><Gauge className="stat-icon" aria-hidden /><b>{num(load)} / {num(max)}</b><span>Units assigned / maximum</span></div>
+          <div className="stat"><ShieldCheck className="stat-icon" aria-hidden /><b>{pending}</b><span>Credentials awaiting verification</span></div>
         </div>
         <DonutCard title="My Students" subtitle={`Students in each subject you teach, ${termLabel(term)}`} unit="Students"
           slices={[...bySubject].map(([label, value]) => ({ label, value }))} empty="No subjects assigned to you yet." />
@@ -123,12 +126,12 @@ export default async function DashboardPage() {
     <Shell user={user} active="/dashboard">
       <h1>Welcome, {user.full_name}</h1>
       <div className="grid" style={{ marginBottom: 18 }}>
-        <div className="stat"><b>{total}</b><span>Class offerings this term</span></div>
-        <div className="stat"><b>{unassigned}</b><span>Without a faculty member</span></div>
-        <div className="stat"><b>{unscheduled}</b><span>Without a schedule</span></div>
-        <div className="stat"><b>{conflicts.length}</b><span>Schedule conflicts</span></div>
-        <div className="stat"><b>{facultyCount}</b><span>Active faculty</span></div>
-        <div className="stat"><b>{pending}</b><span>Credentials to verify</span></div>
+        <div className="stat"><ClipboardList className="stat-icon" aria-hidden /><b>{total}</b><span>Class offerings this term</span></div>
+        <div className="stat"><UserX className="stat-icon" aria-hidden /><b>{unassigned}</b><span>Without a faculty member</span></div>
+        <div className="stat"><CalendarX className="stat-icon" aria-hidden /><b>{unscheduled}</b><span>Without a schedule</span></div>
+        <div className="stat"><TriangleAlert className="stat-icon" aria-hidden /><b>{conflicts.length}</b><span>Schedule conflicts</span></div>
+        <div className="stat"><Users className="stat-icon" aria-hidden /><b>{facultyCount}</b><span>Active faculty</span></div>
+        <div className="stat"><ShieldCheck className="stat-icon" aria-hidden /><b>{pending}</b><span>Credentials to verify</span></div>
       </div>
       {!term && <div className="alert warning">No active term is set. An administrator must set one under Terms.</div>}
       <DonutCard title={chart.title} subtitle={chart.subtitle} unit="Students" slices={chart.slices}
