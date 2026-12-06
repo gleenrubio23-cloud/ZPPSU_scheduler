@@ -3,8 +3,8 @@ import Shell from '@/components/Shell';
 import ConfirmButton from '@/components/ConfirmButton';
 import { ActionButton, Badge, Opts } from '@/components/ui';
 import { deptScope, requireRole } from '@/lib/auth';
-import { activeTerm } from '@/lib/conflict';
-import { DAYS } from '@/lib/constants';
+import { activeTerm, offeringDeptFilter } from '@/lib/conflict';
+import { DAYS, SUBJECT_TAGS } from '@/lib/constants';
 import { db, raw, sql } from '@/lib/db';
 import { fmtTime, num, termLabel } from '@/lib/format';
 import { sectionLimit } from '@/lib/limits';
@@ -18,23 +18,25 @@ export default async function OfferingsPage() {
   const term = await activeTerm();
   const limit = await sectionLimit();
   const termId = term?.id ?? 0;
-  const subjDept = dept ? sql`AND sub.department_id = ${dept}` : raw('');
 
   const [offerings, meetingRows, subjectOptions, sectionOptions] = await Promise.all([
     db.rows(sql`
-      SELECT o.id, o.match_score, o.faculty_id, o.enrolled, sub.code, sub.title, sub.units, sub.hours_per_week,
+      SELECT o.id, o.match_score, o.faculty_id, o.enrolled, sub.code, sub.title, sub.category, sub.units, sub.hours_per_week,
              sec.name AS section_name, u.full_name AS faculty_name,
              COALESCE((SELECT SUM(EXTRACT(EPOCH FROM (s.end_time - s.start_time))) / 3600 FROM schedules s WHERE s.offering_id = o.id), 0)::float AS hours_set
       FROM offerings o
       JOIN subjects sub ON sub.id = o.subject_id
       JOIN sections sec ON sec.id = o.section_id
       LEFT JOIN users u ON u.id = o.faculty_id
-      WHERE o.term_id = ${termId} ${subjDept}
+      WHERE o.term_id = ${termId} ${offeringDeptFilter(dept)}
       ORDER BY sec.name, sub.code`),
     db.rows(sql`SELECT s.offering_id, s.day, s.start_time, s.end_time, r.name AS room FROM schedules s
                 JOIN offerings o ON o.id = s.offering_id JOIN rooms r ON r.id = s.room_id
                 WHERE o.term_id = ${termId} ORDER BY s.day, s.start_time`),
-    db.pairs(sql`SELECT id, code || ' - ' || title FROM subjects ${dept ? sql`WHERE department_id = ${dept}` : raw('')} ORDER BY code`),
+    // A chair offers their department's subjects plus the GE, NSTP and PE subjects common to all programs.
+    db.pairs(sql`SELECT id, code || ' - ' || title || CASE category WHEN 'major' THEN '' ELSE ' (' || upper(category) || ')' END
+                 FROM subjects ${dept ? sql`WHERE department_id = ${dept} OR category <> 'major'` : raw('')}
+                 ORDER BY category <> 'major', code`),
     db.pairs(sql`SELECT id, name FROM sections ORDER BY name`),
   ]);
   const meetings = new Map<number, string[]>();
@@ -82,7 +84,7 @@ export default async function OfferingsPage() {
                     return (
                       <tr key={o.id}>
                         <td>{o.section_name}</td>
-                        <td><strong>{o.code}</strong> ({num(o.units)} units)<br /><span className="muted">{o.title}</span></td>
+                        <td><strong>{o.code}</strong> {SUBJECT_TAGS[o.category] && <Badge kind="common">{SUBJECT_TAGS[o.category]}</Badge>} ({num(o.units)} units)<br /><span className="muted">{o.title}</span></td>
                         <td className="num">{o.enrolled}</td>
                         <td>{o.faculty_id ? (<>{o.faculty_name}<br /><Badge kind="info">Match {num(o.match_score)}%</Badge></>) : <Badge kind="warn">Unassigned</Badge>}</td>
                         <td>{meetings.has(o.id)

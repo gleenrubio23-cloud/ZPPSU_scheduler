@@ -8,7 +8,7 @@ import Shell from '@/components/Shell';
 import PrintButton from '@/components/PrintButton';
 import { Opts } from '@/components/ui';
 import { deptScope, requireRole } from '@/lib/auth';
-import { activeTerm } from '@/lib/conflict';
+import { activeTerm, OFFERING_DEPT } from '@/lib/conflict';
 import { DAYS, DAY_END, DAY_START } from '@/lib/constants';
 import { db, raw, sql } from '@/lib/db';
 import { fmtTime, fromMinutes, minutes, num, param, termLabel } from '@/lib/format';
@@ -30,7 +30,8 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
   const scope = deptScope(user);
   const dept = user.role === 'chair' ? (scope ?? -1) : Number(param(sp, 'dept')) || 0;
   const deptName = departments.find(([k]) => k === dept)?.[1];
-  const deptFilter = dept ? sql`AND (sub.department_id = ${dept} OR sec.department_id = ${dept})` : raw('');
+  // The department's major subjects, plus every class (GE, NSTP and PE included) of its own sections.
+  const deptFilter = dept ? sql`AND (${OFFERING_DEPT} = ${dept} OR sec.department_id = ${dept})` : raw('');
 
   const meetings = await db.rows<Meeting>(sql`
     SELECT s.day, s.start_time, s.end_time, sub.code, sub.title, sec.name AS section_name,

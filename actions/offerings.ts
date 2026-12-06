@@ -5,8 +5,10 @@ import { canManageDept, deny, deptScope, flash, requireRole, type User } from '@
 import {
   activeTerm, availabilityChecker, capacityError, findConflicts, loadOffering, scheduleWarnings, validateTime,
   type Offering, type Room,
+  offeringDeptFilter,
 } from '@/lib/conflict';
-import { db, raw, sql, transaction } from '@/lib/db';
+import { isCommonSubject } from '@/lib/constants';
+import { db, sql, transaction } from '@/lib/db';
 import { clamp, dayTime, int, str } from '@/lib/format';
 import { sectionLimit } from '@/lib/limits';
 import { levelRank, rankCandidates } from '@/lib/matching';
@@ -27,7 +29,10 @@ export async function addOffering(form: FormData): Promise<void> {
   const section = await db.row(sql`SELECT * FROM sections WHERE id = ${int(form, 'section_id')}`);
   if (!subject || !section) {
     await flash('Choose a subject and a section.', 'error');
-  } else if (!canManageDept(user, subject.department_id)) {
+  } else if (isCommonSubject(subject.category) && !canManageDept(user, section.department_id)) {
+    // GE, NSTP and PE subjects are offered by the chair of the section's own program.
+    await flash(`${subject.code} is common to all programs: offer it only to sections of your own department.`, 'error');
+  } else if (!isCommonSubject(subject.category) && !canManageDept(user, subject.department_id)) {
     return deny();
   } else if (await db.val(sql`SELECT id FROM offerings WHERE term_id = ${term.id} AND subject_id = ${subject.id} AND section_id = ${section.id}`)) {
     await flash(`${subject.code} is already offered to ${section.name} this term.`, 'error');
@@ -64,8 +69,9 @@ export async function autoAssign(): Promise<void> {
   if (!term) return deny();
   const dept = deptScope(user);
   const open = await db.rows<{ id: number; term_id: number; subject_id: number; min_degree_level: string; code: string }>(sql`
-    SELECT o.id, o.term_id, o.subject_id, sub.min_degree_level, sub.code FROM offerings o JOIN subjects sub ON sub.id = o.subject_id
-    WHERE o.term_id = ${term.id} AND o.faculty_id IS NULL ${dept ? sql`AND sub.department_id = ${dept}` : raw('')}`);
+    SELECT o.id, o.term_id, o.subject_id, sub.min_degree_level, sub.code
+    FROM offerings o JOIN subjects sub ON sub.id = o.subject_id JOIN sections sec ON sec.id = o.section_id
+    WHERE o.term_id = ${term.id} AND o.faculty_id IS NULL ${offeringDeptFilter(dept)}`);
   // Classes needing the highest degree first: they have the fewest qualified faculty.
   open.sort((a, b) => levelRank(b.min_degree_level) - levelRank(a.min_degree_level) || a.code.localeCompare(b.code));
   let done = 0;

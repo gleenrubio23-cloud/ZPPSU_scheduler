@@ -113,7 +113,8 @@ CREATE TABLE subjects (
   hours_per_week NUMERIC(3,1) NOT NULL DEFAULT 3,
   department_id INTEGER NOT NULL REFERENCES departments(id),
   min_degree_level VARCHAR(10) NOT NULL DEFAULT 'bachelor' CHECK (min_degree_level IN ('bachelor', 'master', 'doctorate')),
-  room_type VARCHAR(10) NOT NULL DEFAULT 'lecture' CHECK (room_type IN ('lecture', 'laboratory'))
+  room_type VARCHAR(10) NOT NULL DEFAULT 'lecture' CHECK (room_type IN ('lecture', 'laboratory')),
+  category VARCHAR(10) NOT NULL DEFAULT 'major'   -- major, or ge / nstp / pe: common to all programs
 );
 
 CREATE TABLE subject_fields (       -- degree fields accepted for the subject

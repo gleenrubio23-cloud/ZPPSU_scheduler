@@ -1,7 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { canManageDept, deny, deptScope, flash, requireRole } from '@/lib/auth';
-import { LEVELS } from '@/lib/constants';
+import { LEVELS, SUBJECT_CATEGORIES } from '@/lib/constants';
 import { db, isConstraintError, sql, transaction } from '@/lib/db';
 import { clamp, float, int, str } from '@/lib/format';
 
@@ -38,6 +38,7 @@ export async function saveSubject(form: FormData): Promise<void> {
   }
   const level = str(form, 'min_degree_level') in LEVELS ? str(form, 'min_degree_level') : 'bachelor';
   const roomType = str(form, 'room_type') === 'laboratory' ? 'laboratory' : 'lecture';
+  const category = str(form, 'category') in SUBJECT_CATEGORIES ? str(form, 'category') : 'major';
   const units = clamp(float(form, 'units'), 0.5, 12);
   const hours = clamp(float(form, 'hours_per_week'), 0.5, 20);
   const fieldIds = [...new Set(form.getAll('fields').map((v) => Number(v)).filter(Number.isInteger))];
@@ -45,10 +46,10 @@ export async function saveSubject(form: FormData): Promise<void> {
   await transaction(async (tx) => {
     if (existing) {
       await tx.exec(sql`UPDATE subjects SET code = ${code}, title = ${title}, units = ${units}, hours_per_week = ${hours},
-        department_id = ${departmentId}, min_degree_level = ${level}, room_type = ${roomType} WHERE id = ${id}`);
+        department_id = ${departmentId}, min_degree_level = ${level}, room_type = ${roomType}, category = ${category} WHERE id = ${id}`);
     } else {
-      id = (await tx.val<number>(sql`INSERT INTO subjects (code, title, units, hours_per_week, department_id, min_degree_level, room_type)
-        VALUES (${code}, ${title}, ${units}, ${hours}, ${departmentId}, ${level}, ${roomType}) RETURNING id`)) ?? 0;
+      id = (await tx.val<number>(sql`INSERT INTO subjects (code, title, units, hours_per_week, department_id, min_degree_level, room_type, category)
+        VALUES (${code}, ${title}, ${units}, ${hours}, ${departmentId}, ${level}, ${roomType}, ${category}) RETURNING id`)) ?? 0;
     }
     // Replace the requirement lists with what was ticked on the form.
     await tx.exec(sql`DELETE FROM subject_fields WHERE subject_id = ${id}`);

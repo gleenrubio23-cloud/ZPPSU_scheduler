@@ -65,8 +65,31 @@ function getPool(): Pool {
 
 type Queryable = Pick<Pool | PoolClient, 'query'>;
 
+// ---------- Upgrades for databases set up before a feature was added ----------
+// Each statement is safe to run again. They run once per server start, before the first query,
+// so an existing database (for example on Neon) never needs db:setup, which would erase it.
+// `needed` is checked first, so a database that already has the change is not locked by the ALTER.
+const UPGRADES: { needed: string; apply: string }[] = [
+  {
+    needed: `SELECT to_regclass('subjects') IS NOT NULL AND NOT EXISTS (SELECT 1 FROM information_schema.columns
+             WHERE table_schema = current_schema() AND table_name = 'subjects' AND column_name = 'category') AS needed`,
+    apply: `ALTER TABLE subjects ADD COLUMN IF NOT EXISTS category VARCHAR(10) NOT NULL DEFAULT 'major'`,
+  },
+];
+const globalForUpgrade = globalThis as unknown as { dbUpgraded?: Promise<void> };
+
+function upgraded(): Promise<void> {
+  globalForUpgrade.dbUpgraded ??= (async () => {
+    for (const u of UPGRADES) {
+      if ((await getPool().query(u.needed)).rows[0]?.needed) await getPool().query(u.apply);
+    }
+  })().catch((err) => { globalForUpgrade.dbUpgraded = undefined; throw err; });
+  return globalForUpgrade.dbUpgraded;
+}
+
 function makeDb(getClient: () => Queryable) {
   async function rows<T = Row>(q: Sql): Promise<T[]> {
+    await upgraded();
     const values: unknown[] = [];
     const text = compile(q, values);
     const result = await getClient().query(text, values);
@@ -80,6 +103,7 @@ function makeDb(getClient: () => Queryable) {
     return r ? (Object.values(r)[0] as T) : null;
   }
   async function exec(q: Sql): Promise<number> {
+    await upgraded();
     const values: unknown[] = [];
     const text = compile(q, values);
     const result = await getClient().query(text, values);
@@ -101,6 +125,7 @@ export const db: Db = makeDb(getPool);
 
 /** Run several queries as one unit: all are saved, or none are. */
 export async function transaction<T>(fn: (tx: Db) => Promise<T>): Promise<T> {
+  await upgraded();
   const client = await getPool().connect();
   try {
     await client.query('BEGIN');

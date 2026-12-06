@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
-import { ActionButton, Opts } from '@/components/ui';
+import { ActionButton, Badge, Opts } from '@/components/ui';
 import { canManageDept, deptScope, requireRole } from '@/lib/auth';
-import { LEVELS, ROOM_TYPES } from '@/lib/constants';
+import { LEVELS, ROOM_TYPES, SUBJECT_CATEGORIES, SUBJECT_TAGS } from '@/lib/constants';
 import { db, raw, sql } from '@/lib/db';
 import { num, param } from '@/lib/format';
 import { saveSubject } from '@/actions/subjects';
@@ -24,7 +24,8 @@ export default async function SubjectsPage({ searchParams }: { searchParams: Pro
       SELECT s.*, d.code AS dept,
              (SELECT string_agg(f.name, ', ' ORDER BY f.name) FROM subject_fields sf JOIN fields f ON f.id = sf.field_id WHERE sf.subject_id = s.id) AS fields
       FROM subjects s JOIN departments d ON d.id = s.department_id
-      ${dept ? sql`WHERE s.department_id = ${dept}` : raw('')} ORDER BY s.code`),
+      ${dept ? sql`WHERE s.department_id = ${dept} OR s.category <> 'major'` : raw('')}
+      ORDER BY s.category <> 'major', s.code`),
   ]);
   const fieldSet = new Set(editFields.map((r) => r.field_id));
 
@@ -38,8 +39,10 @@ export default async function SubjectsPage({ searchParams }: { searchParams: Pro
           <div className="form-row">
             <div><label>Subject code</label><input type="text" name="code" required defaultValue={edit?.code ?? ''} /></div>
             <div><label>Descriptive title</label><input type="text" name="title" required defaultValue={edit?.title ?? ''} /></div>
+            <div><label>Subject type</label><select name="category" defaultValue={edit?.category ?? 'major'}>
+              <Opts items={SUBJECT_CATEGORIES} /></select></div>
             {!dept && (
-              <div><label>Department</label><select name="department_id" required defaultValue={String(edit?.department_id ?? '')}>
+              <div><label>Department in charge</label><select name="department_id" required defaultValue={String(edit?.department_id ?? '')}>
                 <Opts items={departments} /></select></div>
             )}
           </div>
@@ -49,6 +52,10 @@ export default async function SubjectsPage({ searchParams }: { searchParams: Pro
             <div><label>Room type needed</label><select name="room_type" defaultValue={edit?.room_type ?? 'lecture'}><Opts items={ROOM_TYPES} /></select></div>
             <div><label>Minimum degree to teach</label><select name="min_degree_level" defaultValue={edit?.min_degree_level ?? 'bachelor'}><Opts items={LEVELS} /></select></div>
           </div>
+          <p className="muted">
+            GE, NSTP and PE subjects are common to all programs: every program chair can offer them to their own sections,
+            match the faculty and set the schedule. The department in charge keeps the subject&apos;s details up to date.
+          </p>
           <h3>Accepted degree fields</h3>
           <p className="muted">A faculty member&apos;s degree counts as aligned when it is in one of these fields. Tick none to accept any field.</p>
           <div className="checks">
@@ -70,14 +77,17 @@ export default async function SubjectsPage({ searchParams }: { searchParams: Pro
           <tbody>
             {subjects.map((s) => (
               <tr key={s.id}>
-                <td><strong>{s.code}</strong><br />{s.title}</td><td>{s.dept}</td>
+                <td><strong>{s.code}</strong> {SUBJECT_TAGS[s.category] && <Badge kind="common">{SUBJECT_TAGS[s.category]}</Badge>}<br />{s.title}</td>
+                <td>{s.dept}{SUBJECT_TAGS[s.category] && <><br /><span className="muted">All programs</span></>}</td>
                 <td className="num">{num(s.units)}</td><td className="num">{num(s.hours_per_week)}</td>
                 <td>{ROOM_TYPES[s.room_type]}</td><td>{LEVELS[s.min_degree_level]}</td>
                 <td>{s.fields || 'Any'}</td>
-                <td><div className="actions">
-                  <a className="btn small ghost" href={`/subjects?edit=${s.id}`}>Edit</a>
-                  <ActionButton action={saveSubject} fields={{ action: 'delete', id: s.id }} label="Delete" className="small danger" confirm="Delete this subject?" />
-                </div></td>
+                <td>{canManageDept(user, s.department_id) ? (
+                  <div className="actions">
+                    <a className="btn small ghost" href={`/subjects?edit=${s.id}`}>Edit</a>
+                    <ActionButton action={saveSubject} fields={{ action: 'delete', id: s.id }} label="Delete" className="small danger" confirm="Delete this subject?" />
+                  </div>
+                ) : <span className="muted">View only</span>}</td>
               </tr>
             ))}
             {subjects.length === 0 && <tr><td colSpan={9} className="muted">No subjects yet.</td></tr>}

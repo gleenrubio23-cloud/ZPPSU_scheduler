@@ -6,7 +6,7 @@ import {
 import DonutCard from '@/components/DonutCard';
 import { Bar } from '@/components/ui';
 import { deptScope, requireUser } from '@/lib/auth';
-import { activeTerm, scanConflicts } from '@/lib/conflict';
+import { activeTerm, offeringDeptFilter, scanConflicts } from '@/lib/conflict';
 import { db, raw, sql } from '@/lib/db';
 import { num, termLabel } from '@/lib/format';
 import { facultyLoad } from '@/lib/matching';
@@ -80,12 +80,14 @@ export default async function DashboardPage() {
 
   // Admin and chair. A chair only sees their own department.
   const dept = deptScope(user);
-  const subjDept = dept ? sql`AND sub.department_id = ${dept}` : raw('');
+  // Offerings a chair manages: their major subjects, and the GE/NSTP/PE subjects of their sections.
+  const subjDept = offeringDeptFilter(dept);
+  const offeringJoin = sql`JOIN subjects sub ON sub.id = o.subject_id JOIN sections sec ON sec.id = o.section_id`;
   const userDept = dept ? sql`AND u.department_id = ${dept}` : raw('');
   const [total, unassigned, unscheduled, facultyCount, pending, conflicts, loads, sections] = await Promise.all([
-    db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id WHERE o.term_id = ${termId} ${subjDept}`),
-    db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id WHERE o.term_id = ${termId} AND o.faculty_id IS NULL ${subjDept}`),
-    db.val<number>(sql`SELECT COUNT(*) FROM offerings o JOIN subjects sub ON sub.id = o.subject_id
+    db.val<number>(sql`SELECT COUNT(*) FROM offerings o ${offeringJoin} WHERE o.term_id = ${termId} ${subjDept}`),
+    db.val<number>(sql`SELECT COUNT(*) FROM offerings o ${offeringJoin} WHERE o.term_id = ${termId} AND o.faculty_id IS NULL ${subjDept}`),
+    db.val<number>(sql`SELECT COUNT(*) FROM offerings o ${offeringJoin}
                        WHERE o.term_id = ${termId} AND NOT EXISTS (SELECT 1 FROM schedules s WHERE s.offering_id = o.id) ${subjDept}`),
     db.val<number>(sql`SELECT COUNT(*) FROM users u WHERE u.role = 'faculty' AND u.is_active ${userDept}`),
     db.val<number>(sql`SELECT (SELECT COUNT(*) FROM faculty_degrees d JOIN users u ON u.id = d.faculty_id WHERE d.status = 'pending' ${userDept})

@@ -76,6 +76,13 @@ INSERT INTO subjects (id, code, title, units, hours_per_week, department_id, min
  (9,'STAT101','Statistics and Probability',3,3,2,'master','lecture'),
  (10,'SAD101','Systems Analysis and Design',3,3,1,'bachelor','lecture');
 
+-- Subjects common to all programs, kept by the College of Arts and Sciences.
+INSERT INTO subjects (id, code, title, units, hours_per_week, department_id, min_degree_level, room_type, category) VALUES
+ (11,'GEC101','Understanding the Self',3,3,2,'bachelor','lecture','ge'),
+ (12,'GEC104','Purposive Communication',3,3,2,'bachelor','lecture','ge'),
+ (13,'NSTP1','National Service Training Program 1',3,3,2,'bachelor','lecture','nstp'),
+ (14,'PATHFIT1','Movement Competency Training',2,2,2,'bachelor','lecture','pe');
+
 INSERT INTO subject_fields (subject_id, field_id) VALUES
  (1,1),(1,2),(1,3),(2,1),(2,2),(2,5),(3,1),(4,2),(4,3),(4,1),(5,2),(5,5),
  (6,2),(6,3),(7,2),(7,1),(8,4),(9,7),(9,4),(10,3),(10,2);

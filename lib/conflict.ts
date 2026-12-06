@@ -9,14 +9,29 @@
  * A meeting is also blocked when the students enrolled in the class do not
  * fit the room (enrolled > room capacity).
  */
-import { db, sql, type Db, type Row } from './db';
+import { db, raw, sql, type Db, type Row } from './db';
 import { DAYS, DAY_END, DAY_START } from './constants';
 import { dayTime, fmtTime, fromMinutes, hhmm, minutes } from './format';
+
+/**
+ * The department that manages a class offering, in a query that joins subjects AS sub and sections AS sec:
+ * the subject's department for a major subject, the section's department for a GE, NSTP or PE subject,
+ * so each program chair handles the common subjects of their own sections.
+ */
+export const OFFERING_DEPT = raw(`(CASE WHEN sub.category <> 'major' THEN sec.department_id ELSE sub.department_id END)`);
+
+/** AND-clause limiting offerings to one department, or nothing for all departments. */
+export function offeringDeptFilter(dept: number | null) {
+  return dept ? sql`AND ${OFFERING_DEPT} = ${dept}` : raw('');
+}
 
 export type Offering = {
   id: number; term_id: number; subject_id: number; section_id: number; faculty_id: number | null;
   enrolled: number; match_score: number | null;
-  code: string; title: string; units: number; hours_per_week: number; room_type: string; department_id: number;
+  code: string; title: string; units: number; hours_per_week: number; room_type: string;
+  /** The department that manages this offering (see OFFERING_DEPT). */
+  department_id: number;
+  category: string;
   min_degree_level: string; section_name: string; section_size: number; faculty_name: string | null;
   school_year: string; semester: string;
 };
@@ -27,7 +42,7 @@ export type Room = { id: number; name: string; building: string | null; capacity
 export async function loadOffering(id: number): Promise<Offering | null> {
   if (!Number.isInteger(id) || id <= 0) return null;
   return db.row<Offering>(sql`
-    SELECT o.*, sub.code, sub.title, sub.units, sub.hours_per_week, sub.room_type, sub.department_id,
+    SELECT o.*, sub.code, sub.title, sub.units, sub.hours_per_week, sub.room_type, ${OFFERING_DEPT} AS department_id, sub.category,
            sub.min_degree_level, sec.name AS section_name, sec.size AS section_size,
            u.full_name AS faculty_name, t.school_year, t.semester
     FROM offerings o

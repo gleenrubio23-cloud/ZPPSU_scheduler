@@ -302,3 +302,6 @@ button:disabled { opacity: .6; cursor: wait; }
   .toast, .toast.leaving { animation-duration: .01ms; }
 }
 @media print { .toasts { display: none !important; } }
+
+/* GE, NSTP and PE subjects: common to all programs */
+.badge.common { background: #e3edf9; color: #1f5fa8; }

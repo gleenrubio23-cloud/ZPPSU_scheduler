@@ -95,6 +95,10 @@ The class-list table is created automatically the first time it is used, so an e
    (or **Auto-assign**) to assign by qualification.
 5. **Chair**: click **Schedule** to set meetings. The system blocks conflicts and suggests free slots.
 
+**Subjects common to all programs.** A subject's type is Major, GE, NSTP or PE. Major subjects are handled by their
+department's chair. GE, NSTP and PE subjects are kept up to date by the department in charge, but any chair can offer
+them to sections of their own department and then match faculty, schedule them and keep their class lists.
+
 ## How faculty matching works (`lib/matching.ts`)
 
 Each faculty member gets three scores from 0 to 100 for a subject:
