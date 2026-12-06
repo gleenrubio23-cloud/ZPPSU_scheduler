@@ -3,7 +3,7 @@ import type { User } from '@/lib/auth';
 import { resolveOptions, type CrudDef } from '@/lib/crud';
 import { db, join, raw, sql } from '@/lib/db';
 import { saveCrud } from '@/actions/crud';
-import { ActionButton, Opts } from './ui';
+import { DeleteButton, EditLink, Opts } from './ui';
 
 export default async function CrudSection({
   def, user, editId,
@@ -66,9 +66,9 @@ export default async function CrudSection({
                 <tr key={it.id}>
                   {shown.map(([col]) => <td key={col}>{display(col, it[col])}</td>)}
                   <td><div className="actions">
-                    <a className="btn small ghost" href={`${def.page}?t=${def.table}&edit=${it.id}`}>Edit</a>
-                    <ActionButton action={saveCrud} fields={{ crud: def.table, action: 'delete', id: it.id }}
-                      label="Delete" className="small danger" confirm={`Delete this ${def.single}?`} />
+                    <EditLink href={`${def.page}?t=${def.table}&edit=${it.id}`} title={`Edit ${def.single}`} />
+                    <DeleteButton action={saveCrud} fields={{ crud: def.table, action: 'delete', id: it.id }}
+                      title={`Delete ${def.single}`} confirm={`Delete this ${def.single}?`} />
                   </div></td>
                 </tr>
               ))}

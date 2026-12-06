@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Shell from '@/components/Shell';
-import { ActionButton, Badge, Opts } from '@/components/ui';
+import { ActionButton, Badge, DeleteButton, Opts } from '@/components/ui';
 import { canManageDept, requireRole } from '@/lib/auth';
 import { loadOffering, suggestSlots, type Room } from '@/lib/conflict';
 import { DAYS } from '@/lib/constants';
@@ -75,7 +75,7 @@ export default async function SchedulePage({
               {meetings.map((m) => (
                 <tr key={m.id}>
                   <td>{DAYS[m.day]}</td><td>{fmtTime(m.start_time)} - {fmtTime(m.end_time)}</td><td>{m.room_name}</td>
-                  <td><ActionButton action={deleteMeeting} fields={{ offering_id: o.id, schedule_id: m.id }} label="Remove" className="small danger" confirm="Remove this meeting?" /></td>
+                  <td><DeleteButton action={deleteMeeting} fields={{ offering_id: o.id, schedule_id: m.id }} title="Remove meeting" confirm="Remove this meeting?" /></td>
                 </tr>
               ))}
               {meetings.length === 0 && <tr><td colSpan={4} className="muted">No meetings set yet.</td></tr>}

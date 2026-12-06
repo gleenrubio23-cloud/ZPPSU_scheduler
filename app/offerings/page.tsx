@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
 import ConfirmButton from '@/components/ConfirmButton';
-import { ActionButton, Badge, Opts } from '@/components/ui';
+import { Badge, DeleteButton, Opts } from '@/components/ui';
 import { deptScope, requireRole } from '@/lib/auth';
 import { activeTerm, offeringDeptFilter } from '@/lib/conflict';
 import { DAYS, SUBJECT_TAGS } from '@/lib/constants';
@@ -95,7 +95,7 @@ export default async function OfferingsPage() {
                           <a className="btn small" href={`/offerings/${o.id}/match`}>{o.faculty_id ? 'Change faculty' : 'Match faculty'}</a>
                           <a className="btn small ghost" href={`/offerings/${o.id}/schedule`}>Schedule</a>
                           <a className="btn small ghost" href={`/offerings/${o.id}/students`}>Class list</a>
-                          <ActionButton action={deleteOffering} fields={{ offering_id: o.id }} label="Remove" className="small danger"
+                          <DeleteButton action={deleteOffering} fields={{ offering_id: o.id }} title="Remove class offering"
                             confirm="Remove this class offering and its schedule?" />
                         </div></td>
                       </tr>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
-import { Badge } from '@/components/ui';
+import { Badge, ProfileLink } from '@/components/ui';
 import { deptScope, requireRole } from '@/lib/auth';
 import { activeTerm } from '@/lib/conflict';
 import { db, raw, sql } from '@/lib/db';
@@ -58,7 +58,7 @@ export default async function FacultyListPage({ searchParams }: { searchParams: 
                   <td className="num">{f.certs}</td>
                   <td className="num">{num(f.units)} / {num(f.max_units)}</td>
                   <td>{f.pending > 0 && <Badge kind="pending">{f.pending} pending</Badge>}</td>
-                  <td><a className="btn small" href={`/faculty/${f.id}`}>Open profile</a></td>
+                  <td><ProfileLink href={`/faculty/${f.id}`} title={`Open profile of ${f.full_name}`} /></td>
                 </tr>
               ))}
             </tbody>

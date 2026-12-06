@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
 import PrintButton from '@/components/PrintButton';
 import FormLetterhead from '@/components/FormLetterhead';
-import { ActionButton, Opts } from '@/components/ui';
+import { DeleteButton, Opts } from '@/components/ui';
 import { updateIdp } from '@/actions/idp';
 import { canManageDept, requireUser } from '@/lib/auth';
 import { DAYS } from '@/lib/constants';
@@ -233,8 +233,8 @@ export default async function IdpPage({ searchParams }: { searchParams: Promise<
                     <tr key={q.id}>
                       <td>{DAYS[q.day]}</td><td>{q.activity}</td>
                       <td>{formTime(q.start_time)} – {formTime(q.end_time)}</td><td>{num(hrs(q))}</td>
-                      <td><ActionButton action={updateIdp} fields={{ faculty_id: id, action: 'del_quasi', row_id: q.id }}
-                        label="Remove" className="small danger" confirm={`Remove "${q.activity}"?`} /></td>
+                      <td><DeleteButton action={updateIdp} fields={{ faculty_id: id, action: 'del_quasi', row_id: q.id }}
+                        title="Remove activity" confirm={`Remove "${q.activity}"?`} /></td>
                     </tr>
                   ))}
                 </tbody>

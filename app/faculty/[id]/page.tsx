@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Shell from '@/components/Shell';
-import { ActionButton, Badge, Opts } from '@/components/ui';
+import { ActionButton, Badge, DeleteButton, Opts } from '@/components/ui';
 import { canManageDept, requireUser } from '@/lib/auth';
 import { activeTerm } from '@/lib/conflict';
 import { DAYS, LEVELS } from '@/lib/constants';
@@ -47,7 +47,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
     <><input type="hidden" name="faculty_id" value={id} /><input type="hidden" name="action" value={action} /></>
   );
   const remove = (action: string, rowId: number, confirm?: string) => (
-    <ActionButton action={updateProfile} fields={{ ...hidden, action, row_id: rowId }} label="Remove" className="small danger" confirm={confirm} />
+    <DeleteButton action={updateProfile} fields={{ ...hidden, action, row_id: rowId }} title="Remove" confirm={confirm} />
   );
   const credentialActions = (type: 'degree' | 'cert', r: Row) => (
     <div className="actions">

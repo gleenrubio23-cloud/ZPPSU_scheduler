@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
-import { ActionButton, Badge, Opts } from '@/components/ui';
+import { Badge, DeleteButton, EditLink, Opts } from '@/components/ui';
 import { canManageDept, deptScope, requireRole } from '@/lib/auth';
 import { LEVELS, ROOM_TYPES, SUBJECT_CATEGORIES, SUBJECT_TAGS } from '@/lib/constants';
 import { db, raw, sql } from '@/lib/db';
@@ -84,8 +84,8 @@ export default async function SubjectsPage({ searchParams }: { searchParams: Pro
                 <td>{s.fields || 'Any'}</td>
                 <td>{canManageDept(user, s.department_id) ? (
                   <div className="actions">
-                    <a className="btn small ghost" href={`/subjects?edit=${s.id}`}>Edit</a>
-                    <ActionButton action={saveSubject} fields={{ action: 'delete', id: s.id }} label="Delete" className="small danger" confirm="Delete this subject?" />
+                    <EditLink href={`/subjects?edit=${s.id}`} title={`Edit ${s.code}`} />
+                    <DeleteButton action={saveSubject} fields={{ action: 'delete', id: s.id }} title={`Delete ${s.code}`} confirm="Delete this subject?" />
                   </div>
                 ) : <span className="muted">View only</span>}</td>
               </tr>

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
-import { ActionButton, Badge, Opts } from '@/components/ui';
+import { ActionButton, Badge, DeleteButton, Opts } from '@/components/ui';
 import { requireRole } from '@/lib/auth';
 import { SEMESTERS } from '@/lib/constants';
 import { db, sql } from '@/lib/db';
@@ -38,7 +38,7 @@ export default async function TermsPage() {
                 <td>{!t.is_active && (
                   <div className="actions">
                     <ActionButton action={saveTerm} fields={{ action: 'activate', id: t.id }} label="Set as active" />
-                    <ActionButton action={saveTerm} fields={{ action: 'delete', id: t.id }} label="Delete" className="small danger" confirm="Delete this term?" />
+                    <DeleteButton action={saveTerm} fields={{ action: 'delete', id: t.id }} title="Delete term" confirm="Delete this term?" />
                   </div>
                 )}</td>
               </tr>

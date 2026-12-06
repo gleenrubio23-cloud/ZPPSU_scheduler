@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Shell from '@/components/Shell';
-import { ActionButton, Badge, Opts } from '@/components/ui';
+import { ActionButton, Badge, EditLink, Opts, ProfileLink } from '@/components/ui';
 import { requireRole } from '@/lib/auth';
 import { ROLES, type Role } from '@/lib/constants';
 import { db, sql } from '@/lib/db';
@@ -51,8 +51,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
                 <td>{r.full_name}</td><td>{r.username}</td><td>{ROLES[r.role as Role]}</td><td>{r.dept ?? '-'}</td>
                 <td><Badge kind={r.is_active ? 'ok' : 'bad'}>{r.is_active ? 'Active' : 'Disabled'}</Badge></td>
                 <td><div className="actions">
-                  <a className="btn small ghost" href={`/users?edit=${r.id}`}>Edit</a>
-                  {r.role === 'faculty' && <a className="btn small ghost" href={`/faculty/${r.id}`}>Profile</a>}
+                  <EditLink href={`/users?edit=${r.id}`} title="Edit account" />
+                  {r.role === 'faculty' && <ProfileLink href={`/faculty/${r.id}`} title="Faculty profile" />}
                   {r.id !== me.id && (
                     <ActionButton action={toggleUser} fields={{ id: r.id }} label={r.is_active ? 'Disable' : 'Enable'} className="small ghost" />
                   )}

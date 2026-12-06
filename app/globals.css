@@ -305,3 +305,8 @@ button:disabled { opacity: .6; cursor: wait; }
 
 /* GE, NSTP and PE subjects: common to all programs */
 .badge.common { background: #e3edf9; color: #1f5fa8; }
+
+/* Icon-only buttons (Edit, Profile, Delete): square, with the word in the tooltip */
+.btn.icon-btn, button.icon-btn { display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; line-height: 0; }
+.btn.ghost.icon-btn:hover { background: #f6e3e3; color: var(--brand); }
